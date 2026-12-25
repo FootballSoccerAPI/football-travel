@@ -5,7 +5,7 @@
 A study built on [footballsoccerapi.com](https://footballsoccerapi.com).
 
 > **On keys.** This walks ten seasons, and a free key reaches only a delayed slice of the archive.
-> The script checks which key you have and says so before it starts — it will still run, and the
+> The script checks which key you have and says so before it starts. It will still run, and the
 > numbers will still be real, but the sample will not be the one described here. Every figure
 > below is from a paid key. A free key is the right way to check the shape of the data before
 > deciding, not the right way to reproduce the result.
@@ -18,12 +18,12 @@ FSAPI_KEY=your_key php travel-study.php
 
 "Long trips are harder" is easy to believe and easy to show badly.
 
-Away sides do worse on long journeys — but long journeys happen in big countries, and in
+Away sides do worse on long journeys, but long journeys happen in big countries, and in
 competitions where the travelling side is often the weaker one. Bucket results by distance and you
 have measured the countries, not the travel.
 
 So this asks a harder question. **Given what the market thought before kickoff, did the away side
-do better or worse than expected — and does that gap change with distance?**
+do better or worse than expected, and does that gap change with distance?**
 
 The kickoff price already contains everything the market knows: form, injuries, rest, motivation,
 and whatever it believes about the journey. Comparing the outcome against the implied probability
@@ -74,10 +74,10 @@ a long one, and goals conceded rise from 1.54 to 1.60. Bucket the results and th
 travel effect.
 
 **And the market had already priced it.** Against the kickoff price the gap is +0.3, +2.1, +0.2,
-+0.3 — moving 1.8 points in total against noise of 4.3. That is a flat line.
++0.3, a move of 1.8 points in total against noise of 4.3. That is a flat line.
 
 Those two tables together are the whole finding. **The drop is real and it is not news.** It is
-the fixtures — weaker sides travel further on average — and the price knew.
+the fixtures: weaker sides travel further on average, and the price knew.
 
 Three further cuts say the same thing:
 
@@ -105,7 +105,7 @@ on one date range is where most published edges come from, and where most of the
 ## Extending it
 
 The competition list at the top of the script has one entry. Add more from
-[`/v1/leagues`](https://footballsoccerapi.com/documentation/leagues) — countries with long
+[`/v1/leagues`](https://footballsoccerapi.com/documentation/leagues): countries with long
 domestic journeys are the interesting ones, since a small country cannot answer this question at
 all.
 
@@ -119,15 +119,19 @@ $COMPETITIONS = [
 ## The data
 
 Travel distance is the great-circle distance between the two clubs' grounds, held on **556,507
-matches** — 81.7% of the archive. Kickoff prices are exchange prices on **365,444 matches**.
+matches**, 81.7% of the archive. Kickoff prices are exchange prices on **365,444 matches**.
 
 Both come from the same archive the API serves, so every figure here can be checked against
-[`/v1/matches`](https://footballsoccerapi.com/documentation/search-matches) directly. The distance
+[`/v1/matches`](https://footballsoccerapi.com/documentation/matches) directly. The distance
 between any two clubs is also its own endpoint:
 
 ```
 /v1/teams/{id}/distance/{opponent_id}
 ```
+
+## Help
+
+For the data or your key, use the [support page](https://footballsoccerapi.com/support). `php tests/run.php` checks the study without a key.
 
 ## Licence
 

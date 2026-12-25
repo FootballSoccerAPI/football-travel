@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * footballsoccerapi.com — the simple version.
+ * footballsoccerapi.com: the simple version.
  *
  * One file, two functions, no classes, no namespaces, no autoloader, nothing
  * to install. Drop it next to your script, require it, and go.
@@ -10,8 +10,8 @@ declare(strict_types=1);
  *   require 'fsapi-simple.php';
  *   $matches = fsapi_get('/v1/matches', ['country' => 'England', 'limit' => 5]);
  *
- * The full client in src/ does more — typed exceptions, cursor walking, batch
- * chunking — and you should use it if you are building something that has to
+ * The full client in src/ does more, typed exceptions, cursor walking, batch
+ * chunking, and you should use it if you are building something that has to
  * keep working. This is for the other case: a script, a cron job, a quick
  * check of whether the data is what you need before you commit to anything.
  *
@@ -63,21 +63,42 @@ function fsapi_call(string $path, array $params = []): array
         $clean[$k] = is_bool($v) ? ($v ? 'true' : 'false') : $v;
     }
 
-    $url = 'https://api.footballsoccerapi.com/' . ltrim($path, '/')
+    // FSAPI_BASE is for testing against a stand-in.
+    $url = (getenv('FSAPI_BASE') ?: 'https://api.footballsoccerapi.com') . '/' . ltrim($path, '/')
          . ($clean ? '?' . http_build_query($clean) : '');
 
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT        => 30,
-        CURLOPT_HTTPHEADER     => ['X-API-Key: ' . $key, 'Accept: application/json'],
-    ]);
+    /* A dropped connection or a busy minute is tried again: a study of ten
+       seasons should not be lost to one bad call. */
+    for ($try = 1; ; $try++) {
+        $wait = 2 ** $try;
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_HTTPHEADER     => ['X-API-Key: ' . $key, 'Accept: application/json'],
+            CURLOPT_HEADERFUNCTION => static function ($c, string $line) use (&$wait): int {
+                if (preg_match('/^retry-after:\s*(\d+)/i', $line, $m)) {
+                    $wait = max(1, min(60, (int) $m[1]));
+                }
+                return strlen($line);
+            },
+        ]);
 
-    $body   = curl_exec($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err    = curl_error($ch);
-    curl_close($ch);
+        $body   = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err    = curl_error($ch);
+        curl_close($ch);
+
+        $again = $body === false || $status >= 500
+              || ($status === 429 && !str_contains((string) $body, 'quota'));
+
+        if (!$again || $try >= 4) {
+            break;
+        }
+
+        sleep($wait);
+    }
 
     if ($body === false) {
         throw new RuntimeException('Could not reach the API: ' . $err);
@@ -85,7 +106,7 @@ function fsapi_call(string $path, array $params = []): array
 
     $json = json_decode((string) $body, true);
 
-    /* Not JSON means something other than the API answered — a proxy, or a
+    /* Not JSON means something other than the API answered, a proxy, or a
        challenge page. Worth saying, because it sends you to the right layer. */
     if (!is_array($json)) {
         throw new RuntimeException(
@@ -125,15 +146,17 @@ function fsapi_walk(string $path, array $params = []): Generator
     $cursor = null;
 
     do {
-        $res = fsapi_call($path, $params + ['limit' => $params['limit'] ?? 500]
+        $res = fsapi_call($path, $params + ['limit' => 100]
                           + ($cursor !== null ? ['cursor' => $cursor] : []));
 
         foreach ((array) $res['data'] as $row) {
             yield $row;
         }
 
+        // The same cursor twice would go round for ever.
+        $last   = $cursor;
         $cursor = $res['meta']['next_cursor'] ?? null;
-    } while ($cursor !== null && $cursor !== '');
+    } while ($cursor !== null && $cursor !== '' && $cursor !== $last);
 }
 
 /**
@@ -141,7 +164,7 @@ function fsapi_walk(string $path, array $params = []): Generator
  *
  * The free key is genuinely useful, but it sees a delayed slice of the
  * archive. A study that walks ten seasons will run happily on it, print a
- * smaller table, and look exactly as convincing as the real thing — which is
+ * smaller table, and look exactly as convincing as the real thing, which is
  * the worst way to be wrong, because nothing about the output says so.
  *
  * So a script that needs depth should say so before it starts, not leave
@@ -164,7 +187,7 @@ function fsapi_check_plan(int $wantMatches = 0): array
 
     if (!$free) {
         return ['plan' => $plan, 'ok' => true,
-                'note' => 'Key: ' . $plan . ' — full archive depth.'];
+                'note' => 'Key: ' . $plan . ' - full archive depth.'];
     }
 
     return [

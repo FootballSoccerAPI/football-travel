@@ -5,12 +5,12 @@ declare(strict_types=1);
  * Does distance cost points, and does the market already know?
  *
  * "Long trips are harder" is easy to believe and easy to show badly. Away
- * sides do worse on long trips — but long trips happen in big countries, and
+ * sides do worse on long trips, but long trips happen in big countries, and
  * in competitions where the travelling side is often the weaker one. Bucket
  * results by distance and you measure the countries, not the travel.
  *
  * So this asks the harder question instead: given what the market thought
- * before kickoff, did the away side do better or worse than expected — and
+ * before kickoff, did the away side do better or worse than expected, and
  * does that gap change with distance?
  *
  * The price already contains everything the market knows: form, injuries,
@@ -22,7 +22,7 @@ declare(strict_types=1);
  * flat line, and that is a real answer worth publishing rather than a failed
  * run.
  *
- * Runs on a free key, though the delay means recent matches are excluded.
+ * Runs on a free key, on the slice of matches that key reaches.
  *
  *   FSAPI_KEY=your_key php travel-study.php
  *   FSAPI_KEY=your_key php travel-study.php --from 2015 --to 2024
@@ -39,7 +39,7 @@ $from = (int) $arg('from', 2015);
 $to   = (int) $arg('to', 2024);
 
 /* Competitions with a lot of priced matches and a wide spread of journeys.
-   A small country cannot answer this question — every trip is short. */
+   A small country cannot answer this question: every trip is short. */
 $COMPETITIONS = [
     'lg_24T9Z0G' => 'England, Premier League',
 ];
@@ -57,7 +57,7 @@ $BANDS = [
 /**
  * The overround, as a ratio.
  *
- * The field is a ratio a little over 1 — 1.02 means the three prices imply
+ * The field is a ratio a little over 1: 1.02 means the three prices imply
  * 102% between them. Treating it as a percentage divides every probability by
  * a hundred, which produced expected values of 3280% the first time this ran.
  * The guard tolerates either form rather than trusting the column name.
@@ -91,7 +91,7 @@ if ($plan['note'] !== '') {
 }
 
 if (!$plan['ok']) {
-    echo "\nRunning anyway — the method is the point and it works on any sample. Just do\n";
+    echo "\nRunning anyway - the method is the point and it works on any sample. Just do\n";
     echo "not quote the numbers as though they came from ten full seasons.\n";
     echo str_repeat('=', 78), "\n";
 }
@@ -110,7 +110,7 @@ $usable = 0;
 $started = microtime(true);
 
 /* Held rather than counted on the way past, because the rest-day cut needs to
-   know when each club last played — which cannot be known until the whole set
+   know when each club last played, which cannot be known until the whole set
    is in hand and sorted. Three and a half thousand rows is nothing. */
 $kept = [];
 
@@ -121,7 +121,7 @@ foreach ($COMPETITIONS as $leagueId => $name) {
             'league_id' => $leagueId,
             'season'    => $season,
             'status'    => 'finished',
-            'limit'     => 500,
+            'limit'     => 100,
         ]) as $m) {
             $seen++;
 
@@ -136,7 +136,7 @@ foreach ($COMPETITIONS as $leagueId => $name) {
             }
 
             /* The raw price implies slightly more than 100% across the three
-               outcomes — the overround. Dividing by it turns a price into a
+               outcomes, the overround. Dividing by it turns a price into a
                probability that sums correctly, which is what makes the
                comparison fair. */
             $implied = (1 / (float) $price) / fsapi_book_ratio($book);
@@ -156,7 +156,7 @@ foreach ($COMPETITIONS as $leagueId => $name) {
             $usable++;
         }
 
-        printf("  %s %d — %s matches so far\n", $name, $season, number_format($usable));
+        printf("  %s %d - %s matches so far\n", $name, $season, number_format($usable));
     }
 }
 
@@ -315,8 +315,8 @@ foreach ($BANDS as [$lo, $hi, $label]) {
 }
 
 echo "\n  The naive version, and the one to distrust. If away form falls with distance\n";
-echo "  here while the gap above stays flat, the drop is the fixtures — weaker sides\n";
-echo "  travelling further — and not the journey itself.\n";
+echo "  here while the gap above stays flat, the drop is the fixtures - weaker sides\n";
+echo "  travelling further - and not the journey itself.\n";
 
 /* ---- who is travelling ---- */
 
@@ -397,7 +397,7 @@ if (!$real) {
     echo "On distance, there is nothing here.\n\n";
     echo "Away sides did about as well as their price implied whether they travelled\n";
     echo "thirty kilometres or four hundred. The raw table does show form falling with\n";
-    echo "distance — and the market had already priced that in. Those two tables\n";
+    echo "distance - and the market had already priced that in. Those two tables\n";
     echo "together are the whole finding.\n\n";
     echo "That is a real answer, not a failed run. It is what a liquid market should do,\n";
     echo "and worth remembering the next time somebody sells you a travel angle.\n";
@@ -419,12 +419,12 @@ echo str_repeat('=', 78), "\n";
 echo "A starting point, not a conclusion. Five directions, roughly in order of how\n";
 echo "much each would change your confidence:\n\n";
 
-echo "1. ADD DISTANCE. England cannot answer this on its own — the longest domestic\n";
+echo "1. ADD DISTANCE. England cannot answer this on its own - the longest domestic\n";
 echo "   trip is short by world standards, and the top band comes back empty. Spain,\n";
 echo "   Russia, Brazil, Argentina and the United States all have journeys several\n";
 echo "   times longer. Add them to \$COMPETITIONS at the top of this file.\n\n";
 
-echo "2. MOVE THE BANDS — AND SAY THAT YOU DID. The ones here were fixed before any\n";
+echo "2. MOVE THE BANDS - AND SAY THAT YOU DID. The ones here were fixed before any\n";
 echo "   result was seen, which is the honest way round. Shifting them afterwards\n";
 echo "   until something appears is how most published edges are made.\n\n";
 
@@ -436,7 +436,7 @@ echo "4. TRY IT ON A CONTINENT. Domestic leagues cap the journey; continental\n"
 echo "   competitions do not. A club flying from Portugal to Kazakhstan is a genuinely\n";
 echo "   different question, and no domestic archive can ask it.\n\n";
 echo "   Half-time prices would be the natural test of whether an effect grows through\n";
-echo "   a match — but they sit on 2.3%% of the archive, far too thin to cut four ways.\n";
+echo "   a match - but they sit on 2.3%% of the archive, far too thin to cut four ways.\n";
 echo "   Worth knowing before planning around them.\n\n";
 
 echo "5. COST IT PROPERLY. A gap in percentage points is not money. Commission, the\n";
